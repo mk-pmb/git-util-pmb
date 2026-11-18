@@ -3,9 +3,7 @@
 
 
 function github_configure_repo () {
-  local RUNMODE="$1"; shift
   export LANG{,UAGE}=en_US.UTF-8
-
   [ -n "$GIT_DIR" ] || local GIT_DIR="$(git rev-parse --show-toplevel)"
   local GIT_DIR_BN="$(basename -- "$GIT_DIR" .git)"
   local GH_SECT='github'
@@ -14,8 +12,11 @@ function github_configure_repo () {
   local GH_USER="$(gh_cfg_get username)"
   local GH_USER_RGX="$(<<<"$GH_USER" sed -re 's~[^A-Za-z0-9_-]~\\&~g')"
 
+  local RUNMODE="$1"; shift
+  local SKIP=,
   case "$RUNMODE" in
     --func ) "$@"; return $?;;
+    --skip=* ) SKIP=",${RUNMODE#*=},"; RUNMODE=;;
   esac
 
   [ "$(git rev-parse --git-dir)" == .git ] || return 3$(
@@ -28,7 +29,12 @@ function github_configure_repo () {
   maybe_configure_locally user.email "$GH_MAIL"
 
   git config avahi-remotes.domain ''
+  [[ "$SKIP" == *,origin,* ]] || configure_remote_origin
+  git-prettify-repo-config
+}
 
+
+function configure_remote_origin () {
   local GHRMT_LIST=()
   local GH_RMT='origin'
   local AUTOADD_STRATEGIES=(
@@ -72,8 +78,6 @@ function github_configure_repo () {
   else
     try_suggest_create_repo
   fi
-
-  git-prettify-repo-config
 }
 
 
