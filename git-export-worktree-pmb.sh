@@ -2,7 +2,7 @@
 # -*- coding: utf-8, tab-width: 2 -*-
 
 
-function repomd_cli_init () {
+function gexwt_cli_init () {
   export LANG{,UAGE}=en_US.UTF-8  # make error messages search engine-friendly
   local VAL="$(git rev-parse --show-cdup)"
   [ -z "$VAL" ] || cd -- "$VAL" || return $?
@@ -14,8 +14,8 @@ function repomd_cli_init () {
     case "$ARG" in
       '' ) ;;
 
-      +* ) repomd_add_lines_maybe_glob APPEND_EXTRA_FILES "${ARG:1}";;
-      --extra ) repomd_add_lines_maybe_glob APPEND_EXTRA_FILES "$1"; shift;;
+      +* ) gexwt_add_lines_maybe_glob APPEND_EXTRA_FILES "${ARG:1}";;
+      --extra ) gexwt_add_lines_maybe_glob APPEND_EXTRA_FILES "$1"; shift;;
 
       --no-bom | \
       --list-only | \
@@ -63,7 +63,7 @@ function repomd_cli_init () {
 }
 
 
-function repomd_add_lines_maybe_glob () {
+function gexwt_add_lines_maybe_glob () {
   local ARG= ADD= DEST="$1"; shift
   while [ "$#" -ge 1 ]; do
     ARG="$1"; shift
@@ -86,4 +86,4 @@ function repomd_add_lines_maybe_glob () {
 
 
 
-repomd_cli_init "$@"; exit $?
+gexwt_cli_init "$@"; exit $?
