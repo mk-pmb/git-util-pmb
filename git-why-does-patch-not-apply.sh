@@ -141,9 +141,13 @@ function parse_git_patch_header () {
 
 
 function verify_next_hunk () {
-  local SIMILARITY=
+  local SIMILARITY= TRACE=
   case "$PATCH_LINES" in
-    'diff --git '* ) parse_git_patch_header || return $?;;
+    'diff --git '* )
+      TRACE="Failed to read the header of what should have become hunk #$((
+        HUNK_NUM + 1 )), starting with: ${PATCH_LINES%%$'\n'*}"
+      parse_git_patch_header || return $?$(echo E: "$TRACE" >&2)
+      ;;
   esac
 
   (( HUNK_NUM += 1 ))
