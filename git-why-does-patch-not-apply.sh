@@ -98,7 +98,11 @@ function parse_git_patch_header () {
   PATCH_LINES="${PATCH_LINES#*$'\n'}"
   case "$HASHES" in
     'index '*..* ) ;;
-    * ) echo "E: Unsupported index hashes line: '$HASHES'" >&2; return 3;;
+    * )
+      echo E: 'Unsupported index hashes line.' \
+        'Expected at least bogus hashes and a real file mode as octal' \
+        "(e.g. 'index 0000000..0000000 100644') but found: '$HASHES'" >&2
+      return 3;;
   esac
 
   local OLD_FILE="${PATCH_LINES%%$'\n'*}"
