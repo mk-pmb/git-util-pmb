@@ -15,10 +15,14 @@ function why_does_patch_not_apply () {
     -0 ) PATCH_FILE="$(ls -- 0*.patch | head --lines=1)";;
   esac
   local PATCH_LINES="$(cat -- "$PATCH_FILE")"
+  [ -n "$PATCH_LINES" ] || return 4$(
+    echo E: "Failed to read patch file: $PATCH_FILE" >&2)
   local ORIG_FILE=
   local DEST_FILE=
 
   case "$PATCH_LINES" in
+    'commit '*$'\nAuthor: '*$'\n\n'*$'\ndiff --git '* )
+      unpack_git_commit || return $?;;
     'From '*$'\nSubject: '*$'\n---\n'*$'\ndiff --git '* )
       unpack_git_mail_patch || return $?;;
   esac
@@ -39,10 +43,15 @@ function why_does_patch_not_apply () {
 }
 
 
-function unpack_git_mail_patch () {
+function unpack_git_commit () {
   PATCH_LINES="diff --git ${PATCH_LINES#*$'\ndiff --git '}"
   PATCH_LINES="${PATCH_LINES%$'\n'}"
   PATCH_LINES="${PATCH_LINES%$'\n'}"
+}
+
+
+function unpack_git_mail_patch () {
+  unpack_git_commit || return $?
   local TRAIL="${PATCH_LINES##*$'\n'}"
   [ -n "$TRAIL" ] || return 4$(
     echo "E: Missing git version line below patches" >&2)
