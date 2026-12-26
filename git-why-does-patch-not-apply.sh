@@ -87,7 +87,7 @@ function parse_git_patch_header () {
     SIMILARITY="${PATCH_LINES%%$'\n'*}"
     SIMILARITY="${SIMILARITY#* * }"
     SIMILARITY="${SIMILARITY%\%}"
-    [ "$SIMILARITY" -ge 0 -a "$SIMILARITY" -le 100 ] || return 4$(
+    { [ "$SIMILARITY" -ge 0 ] && [ "$SIMILARITY" -le 100 ]; } || return 4$(
       echo "E: Expected similarity index to be 0..100%, not '$SIMILARITY'." >&2)
     PATCH_LINES="${PATCH_LINES#*$'\n'}"
     [[ "$PATCH_LINES" == 'rename from '* ]] || return 4$(
@@ -97,6 +97,11 @@ function parse_git_patch_header () {
       echo "E: Expected 'rename to' after 'similarity index'" >&2)
     if [[ "$PATCH_LINES" == *$'\n'* ]]; then
       PATCH_LINES="${PATCH_LINES#*$'\n'}"
+      if [[ "$SIMILARITY:$PATCH_LINES" == '100:diff --git '* ]]; then
+        # A pure rename. There will be no hashes and no diff.
+        SIMILARITY='exact'
+        return 0
+      fi
     else
       PATCH_LINES=
       return 0
@@ -152,14 +157,12 @@ function verify_next_hunk () {
 
   (( HUNK_NUM += 1 ))
   echo -n "Checking hunk #$HUNK_NUM: "
-  [ -n "${PATCH_LINES:0:1}" ] || case "$SIMILARITY" in
-    100 )
-      echo 'rename only.'
-      return 0;;
-    * )
-      echo "E: Hunk seems to not contain any diff lines." >&2
-      return 5;;
-  esac
+  if [ "$SIMILARITY" == exact ]; then
+    echo 'rename only.'
+    return 0
+  fi
+  [ -n "${PATCH_LINES:0:1}" ] || return 5$(
+    echo "E: Hunk seems to not contain any diff lines." >&2)
 
   local ATAT_LINE="${PATCH_LINES%%$'\n'*}"
   PATCH_LINES="${PATCH_LINES:${#ATAT_LINE}}"
